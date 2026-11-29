@@ -1,0 +1,6 @@
+{
+  "name": "GeoNusantara 3D — Laboratorium Geodinamika",
+  "description": "Gim dan laboratorium simulasi 3D interaktif untuk menjelajahi Tenaga Endogen dan Tenaga Eksogen di Kepulauan Indonesia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
