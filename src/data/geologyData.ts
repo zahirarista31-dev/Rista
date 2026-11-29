@@ -5,6 +5,43 @@ import {
   TeacherSectionData,
 } from '../types/geology';
 
+export const EARTH_LAYERS_TOPIC: PhenomenonPoint = {
+  id: 'lapisan-bumi',
+  index: 0,
+  title: 'Struktur Lapisan Bumi (Litosfer hingga Inti Dalam)',
+  shortLabel: '0 · Lapisan Bumi',
+  force: 'struktur',
+  layerLocation: 'Kedalaman 0–6.371 km (Kerak, Mantel/Astenosfer, Inti Luar, Inti Dalam)',
+  roleSummary:
+    'Memahami struktur berlapis bumi sebagai fondasi sumber energi Tenaga Endogen (konveksi mantel & panas inti) serta ruang terjadinya Tenaga Eksogen di permukaan kerak.',
+  mechanism:
+    'Bumi tersusun atas empat lapisan konsentris: (1) Kerak Bumi / Litosfer (padat tipis 5–70 km, terpecah menjadi lempeng tektonik), (2) Mantel & Astenosfer (silikat semi-plastis bersuhu 1.000–3.700 °C yang mengalami arus konveksi penggerak lempeng), (3) Inti Luar (besi-nikel cair 2.900–5.150 km pembangkit medan magnet bumi), dan (4) Inti Dalam (besi-nikel padat ~5.500 °C akibat tekanan ekstrem).',
+  indonesiaExamples: [
+    'Pertemuan 3 Lempeng Dunia di Kerak Nusantara: Indo-Australia, Eurasia, dan Pasifik',
+    'Kerak Samudra Hindia menunjam di bawah Kerak Benua Sunda (Palung Jawa–Sumatra)',
+    'Sabuk Vulkanik & Panas Bumi sepanjang busur kepulauan Indonesia',
+  ],
+  impacts: {
+    summary:
+      'Dinamika antar-lapisan bumi menjaga perisai magnetik planet sekaligus menggerakkan siklus tektonik dan vulkanik di permukaan.',
+    positive: [
+      'Inti luar cair membangkitkan medan magnet pelindung bumi dari radiasi angin surya.',
+      'Arus konveksi mantel memicu siklus batuan, mineral logam, serta potensi energi panas bumi (geotermal).',
+    ],
+    negative: [
+      'Ketidakstabilan arus konveksi memicu gesekan lempeng penyebab gempa megathrust dan letusan gunung api.',
+      'Wilayah di atas zona tipis atau batas lempeng memiliki kerentanan bencana geologi tinggi.',
+    ],
+  },
+  example3DTitle: 'Model 3D Pertemuan 3 Lempeng pada Kerak & Astenosfer Nusantara',
+  example3DDescription:
+    'Visualisasi 3D kerak kepulauan Indonesia di atas arus konveksi astenosfer tempat Lempeng Indo-Australia, Eurasia, dan Pasifik saling bertemu.',
+  pinPosition: [0, -1.8, 2.2],
+  cameraPosition: [0.4, 3.8, 11.2],
+  cameraTarget: [0, 0.2, 0],
+  accentHex: '#38bdf8',
+};
+
 export const DIORAMA_PHENOMENA: PhenomenonPoint[] = [
   {
     id: 'subduksi-lipatan',
@@ -22,6 +59,21 @@ export const DIORAMA_PHENOMENA: PhenomenonPoint[] = [
       'Pegunungan Lipatan Kendeng & Rembang (Jawa Tengah–Timur)',
       'Pegunungan Jayawijaya (Papua)',
     ],
+    impacts: {
+      summary:
+        'Lipatan dan subduksi menciptakan tulang punggung pegunungan Nusantara beserta sumber daya air dan mineralnya, namun juga menyimpan potensi gempa.',
+      positive: [
+        'Membentuk pegunungan tinggi penangkap hujan orografis dan hulu sungai besar bagi pertanian.',
+        'Jebakan antiklinal pada batuan sedimen sering menjadi reservoir minyak bumi dan gas alam.',
+      ],
+      negative: [
+        'Zona subduksi aktif berisiko tinggi memicu gempa bumi besar dan ketidakstabilan lereng curam.',
+        'Topografi berbukit terjal menyulitkan pembangunan infrastruktur jalan dan rawan longsor.',
+      ],
+    },
+    example3DTitle: 'Model 3D Pegunungan Bukit Barisan & Palung Jawa',
+    example3DDescription:
+      'Rangkaian punggung antiklinal dan lembah sinklinal Bukit Barisan di Sumatra yang terbentuk di sisi daratan akibat penunjaman Lempeng Indo-Australia.',
     pinPosition: [-6.4, 2.35, -0.4],
     cameraPosition: [-8.5, 4.6, 8.2],
     cameraTarget: [-5.8, 1.3, 0],
@@ -39,10 +91,25 @@ export const DIORAMA_PHENOMENA: PhenomenonPoint[] = [
     mechanism:
       'Ketika gaya tektonik melampaui batas elastisitas batuan yang getas/keras, lapisan kerak retak dan bergeser vertikal maupun mendatar sepanjang bidang sesar. Blok yang naik membentuk Horst, sedangkan blok yang turun membentuk Graben.',
     indonesiaExamples: [
-      'Lembah Semangko / Sesar Besar Sumatra',
+      'Lembah Semangko / Sesar Besar Sumatra (termasuk Ngarai Sianok)',
       'Sesar Lembang (Jawa Barat)',
       'Sesar Palu–Koro (Sulawesi Tengah)',
     ],
+    impacts: {
+      summary:
+        'Patahan menghasilkan lembah subur dan danau tektonik yang indah sekaligus menjadi jalur sesar aktif yang harus dimitigasi.',
+      positive: [
+        'Cekungan graben menampung air membentuk danau tektonik (Danau Singkarak, Danau Kerinci, Danau Poso).',
+        'Rekahan patahan memunculkan mata air panas dan wisata tebing alam seperti Ngarai Sianok.',
+      ],
+      negative: [
+        'Pergeseran mendadak pada bidang sesar aktif memicu gempa dangkal yang sangat merusak permukiman.',
+        'Dinding tebing patahan yang terjal rawan mengalami longsor batu saat hujan deras atau gempa.',
+      ],
+    },
+    example3DTitle: 'Model 3D Lembah Terban Ngarai Sianok & Sesar Semangko',
+    example3DDescription:
+      'Blok graben curam di Sumatra Barat yang diapit dua dataran tinggi (horst) dengan aliran sungai di dasar lembah patahan.',
     pinPosition: [-2.7, 1.95, 1.2],
     cameraPosition: [-3.2, 4.8, 7.6],
     cameraTarget: [-2.6, 1.1, 0.4],
@@ -64,6 +131,21 @@ export const DIORAMA_PHENOMENA: PhenomenonPoint[] = [
       'Gunung Semeru & Bromo (Jawa Timur)',
       'Kaldera Danau Toba (Sumatra Utara)',
     ],
+    impacts: {
+      summary:
+        'Vulkanisme menjadi berkah kesuburan tanah dan energi geotermal Indonesia, namun membutuhkan kewaspadaan terhadap bahaya letusan.',
+      positive: [
+        'Abu vulkanik yang lapuk menghasilkan tanah andosol yang sangat subur bagi pertanian hortikultura dan kopi.',
+        'Menyediakan energi panas bumi (PLTP), cadangan pasir-batu konstruksi, serta objek wisata kawah.',
+      ],
+      negative: [
+        'Erupsi eksplosif meluncurkan awan panas (wedhus gembel), hujan abu, dan gas beracun yang mengancam jiwa.',
+        'Endapan material vulkanik di puncak dapat berubah menjadi banjir lahar dingin saat musim hujan.',
+      ],
+    },
+    example3DTitle: 'Model 3D Kerucut Strato Gunung Merapi (DIY/Jawa Tengah)',
+    example3DDescription:
+      'Kerucut gunung api strato berlapis dengan kubah lava aktif di puncak serta aliran lava dan endapan piroklastik di lereng selatan.',
     pinPosition: [0.2, 4.15, -0.3],
     cameraPosition: [2.2, 5.4, 8.2],
     cameraTarget: [0.2, 2.2, -0.2],
@@ -85,6 +167,21 @@ export const DIORAMA_PHENOMENA: PhenomenonPoint[] = [
       'Gempa Aceh 2004 & Nias 2005',
       'Gempa Lombok & Palu 2018',
     ],
+    impacts: {
+      summary:
+        'Gempa bumi melepaskan tekanan kerak bumi sekaligus menuntut bangunan tahan gempa dan sistem peringatan dini tsunami.',
+      positive: [
+        'Melepaskan akumulasi energi tegangan kerak bumi agar tidak menumpuk terlalu ekstrem di satu titik.',
+        'Rekaman gelombang seismik dimanfaatkan ilmuwan untuk memetakan struktur lapisan dalam bumi dan potensi migas.',
+      ],
+      negative: [
+        'Guncangan kuat merobohkan bangunan, memutus jaringan jalan/listrik, serta memicu likuefaksi tanah.',
+        'Gempa dangkal di dasar samudra dengan patahan vertikal dapat membangkitkan gelombang tsunami dahsyat.',
+      ],
+    },
+    example3DTitle: 'Model 3D Gelombang Tsunami Megathrust Aceh & Selatan Jawa',
+    example3DDescription:
+      'Pergeseran dasar laut di zona megathrust yang membangkitkan gelombang tsunami menjalar cepat menuju kawasan pesisir kepulauan.',
     pinPosition: [-8.3, -1.55, 1.5],
     cameraPosition: [-10.5, 2.2, 8.5],
     cameraTarget: [-6.8, -0.8, 0.2],
@@ -106,6 +203,21 @@ export const DIORAMA_PHENOMENA: PhenomenonPoint[] = [
       'Tebing Abrasi Uluwatu & Tanah Lot (Bali)',
       'Karst Maros–Pangkep (Sulawesi Selatan)',
     ],
+    impacts: {
+      summary:
+        'Pelapukan menghasilkan tanah subur dan gua air karst, sementara abrasi mengukir tebing pantai eksotis namun mengancam garis pantai.',
+      positive: [
+        'Pelapukan batuan induk merupakan tahap awal pembentukan tanah subur serta sungai bawah tanah di kawasan karst.',
+        'Bentukan tebing laut dan menara karst seperti Tanah Lot & Maros menjadi destinasi ekowisata unggulan.',
+      ],
+      negative: [
+        'Abrasi terus-menerus mengikis daratan pesisir, merobohkan permukiman pantai, dan merusak tambak warga.',
+        'Pelapukan kimia mempercepat kerusakan bangunan batu candi bersejarah serta memicu amblesan (sinkhole) karst.',
+      ],
+    },
+    example3DTitle: 'Model 3D Karst Gunungsewu & Tebing Laut Tanah Lot',
+    example3DDescription:
+      'Perpaduan bukit kerucut kapur (karst mogote) akibat pelapukan kimia dan batu karang terpisah di pantai Bali akibat abrasi ombak.',
     pinPosition: [3.3, 1.45, 2.2],
     cameraPosition: [5.4, 3.8, 7.8],
     cameraTarget: [3.2, 0.8, 1.2],
@@ -123,10 +235,25 @@ export const DIORAMA_PHENOMENA: PhenomenonPoint[] = [
     mechanism:
       'Aliran air permukaan yang deras mengangkut material lepas dan menoreh lembah V yang dalam (ablasi). Di wilayah kering/berangin kencang, butiran pasir yang terbawa angin mengikis bagian bawah batuan lunak lebih cepat dibanding puncaknya (deflasi).',
     indonesiaExamples: [
-      'Ngarai Sianok (Bukittinggi, Sumatra Barat)',
       'Lembah Sungai Bengawan Solo Purba',
-      'Formasi Batu Jamur di pesisir & perbukitan Gresik/Madura',
+      'Ngarai Sungai Serayu & Dataran Tinggi Dieng',
+      'Formasi Bukit Jamur Bungah, Gresik (Jawa Timur)',
     ],
+    impacts: {
+      summary:
+        'Erosi menoreh ngarai menakjubkan dan memperluas teras sungai, namun pengikisan berlebih mengurangi kesuburan lapisan tanah atas.',
+      positive: [
+        'Menghasilkan bentang alam geowisata ikonik seperti lembah ngarai dan Bukit Jamur Bungah di Gresik.',
+        'Membuka singkapan lapisan batuan dan fosil purba yang sangat berharga bagi penelitian geologi dan arkeologi.',
+      ],
+      negative: [
+        'Mengikis lapisan humus subur (topsoil) di lahan miring sehingga menurunkan produktivitas pertanian.',
+        'Mempercepat pelumpuran waduk di hilir serta memicu tanah longsor dan banjir bandang pada lembah curam.',
+      ],
+    },
+    example3DTitle: 'Model 3D Bukit Jamur Bungah Gresik & Lembah Bengawan Solo',
+    example3DDescription:
+      'Batu kapur berbentuk cendawan raksasa di Gresik akibat korasi angin berpasir yang berpadu dengan torehan lembah sungai V.',
     pinPosition: [3.9, 2.1, -1.6],
     cameraPosition: [6.4, 4.6, 6.4],
     cameraTarget: [3.8, 1.2, -1.0],
@@ -148,11 +275,31 @@ export const DIORAMA_PHENOMENA: PhenomenonPoint[] = [
       'Gumuk Pasir Parangkusumo (Bantul, DIY)',
       'Tombolo Pantai Tanjung Setia & Pulau-pulau kecil Maluku',
     ],
+    impacts: {
+      summary:
+        'Sedimentasi menciptakan daratan aluvial baru yang sangat subur di muara sekaligus berpotensi mendangkalkan alur pelayaran.',
+      positive: [
+        'Menciptakan dataran aluvial dan delta luas yang sangat subur untuk persawahan, tambak udang, dan ekosistem mangrove.',
+        'Gumuk pasir pesisir berfungsi sebagai benteng alami penahan gelombang pasang serta laboratorium alam langka.',
+      ],
+      negative: [
+        'Pendangkalan muara sungai dan pelabuhan oleh sedimen berlebih mempertinggi risiko banjir rob dan luapan sungai.',
+        'Migrasi bukit pasir (gumuk pasir) yang tidak terkendali dapat menimbun lahan pertanian dan jalan pesisir.',
+      ],
+    },
+    example3DTitle: 'Model 3D Delta Sungai Mahakam & Gumuk Pasir Parangkusumo',
+    example3DDescription:
+      'Percabangan muara kipas Delta Mahakam berhutan bakau di Kalimantan Timur berdampingan dengan gundukan bulan sabit Gumuk Pasir Parangkusumo.',
     pinPosition: [6.8, 0.55, 0.9],
     cameraPosition: [9.4, 3.8, 7.6],
     cameraTarget: [6.5, 0.3, 0.6],
     accentHex: '#2dd4bf',
   },
+];
+
+export const EXPLORER_TOPICS: PhenomenonPoint[] = [
+  EARTH_LAYERS_TOPIC,
+  ...DIORAMA_PHENOMENA,
 ];
 
 export const ENDOGEN_VS_EKSOGEN_COMPARISON = [

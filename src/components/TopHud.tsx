@@ -4,7 +4,11 @@ import {
   Compass,
   FlaskConical,
   Home,
+  Loader2,
+  Mic,
+  MicOff,
   RotateCcw,
+  Square,
   Target,
   Volume2,
   VolumeX,
@@ -20,6 +24,10 @@ interface TopHudProps {
   quizDoneCount: number;
   muted: boolean;
   onToggleMute: () => void;
+  autoNarrate: boolean;
+  onToggleAutoNarrate: () => void;
+  narratorStatus: 'idle' | 'loading' | 'speaking' | 'error';
+  onStopNarration: () => void;
   onResetCamera: () => void;
   onBackToTitle: () => void;
   onOpenTeacherKit: () => void;
@@ -34,6 +42,10 @@ export const TopHud: React.FC<TopHudProps> = ({
   quizDoneCount,
   muted,
   onToggleMute,
+  autoNarrate,
+  onToggleAutoNarrate,
+  narratorStatus,
+  onStopNarration,
   onResetCamera,
   onBackToTitle,
   onOpenTeacherKit,
@@ -105,7 +117,7 @@ export const TopHud: React.FC<TopHudProps> = ({
             Skor: <strong className="text-amber-300">{score}</strong>
           </span>
           <span aria-hidden="true">·</span>
-          <span>Pin {exploredCount}/7</span>
+          <span>Materi {exploredCount}/8</span>
           <span aria-hidden="true">·</span>
           <span>Lapangan {specimenDoneCount}/6</span>
           <span aria-hidden="true">·</span>
@@ -120,6 +132,40 @@ export const TopHud: React.FC<TopHudProps> = ({
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Reset Kamera</span>
+        </button>
+
+        {(narratorStatus === 'speaking' || narratorStatus === 'loading') && (
+          <button
+            type="button"
+            onClick={onStopNarration}
+            title="Hentikan Suara Penyiar"
+            className="inline-flex items-center gap-1 rounded bg-sky-500/20 border border-sky-400/40 px-2 py-1 text-xs font-medium text-sky-200 hover:bg-sky-500/30 whitespace-nowrap shrink-0"
+          >
+            {narratorStatus === 'loading' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-300" />
+            ) : (
+              <Square className="h-3 w-3 fill-sky-300 text-sky-300" />
+            )}
+            <span>{narratorStatus === 'loading' ? 'Memuat...' : 'Stop Penyiar'}</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={onToggleAutoNarrate}
+          title={
+            autoNarrate
+              ? 'Narasi Otomatis Penyiar Aktif (klik untuk nonaktifkan)'
+              : 'Aktifkan Narasi Otomatis Penyiar'
+          }
+          className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+            autoNarrate
+              ? 'bg-sky-500/20 text-sky-200 border border-sky-400/40'
+              : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+          }`}
+        >
+          {autoNarrate ? <Mic className="h-3.5 w-3.5 text-sky-300" /> : <MicOff className="h-3.5 w-3.5" />}
+          <span className="hidden md:inline">Penyiar {autoNarrate ? 'ON' : 'OFF'}</span>
         </button>
 
         <button

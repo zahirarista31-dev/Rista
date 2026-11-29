@@ -1,13 +1,24 @@
 import React, { useEffect } from 'react';
-import { BookOpen, Compass, FlaskConical, Play, Target } from 'lucide-react';
+import { BookOpen, Compass, FlaskConical, Loader2, Mic, Play, Square, Target } from 'lucide-react';
 import { GameMode } from '../types/geology';
 
 interface TitleScreenProps {
   onStart: (initialMode?: GameMode) => void;
   onOpenTeacherKit: () => void;
+  narratorStatus: 'idle' | 'loading' | 'speaking' | 'error';
+  narratorError: string | null;
+  onPlayIntroNarration: () => void;
+  onStopNarration: () => void;
 }
 
-export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, onOpenTeacherKit }) => {
+export const TitleScreen: React.FC<TitleScreenProps> = ({
+  onStart,
+  onOpenTeacherKit,
+  narratorStatus,
+  narratorError,
+  onPlayIntroNarration,
+  onStopNarration,
+}) => {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -70,7 +81,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, onOpenTeacher
           variabel Tenaga Endogen dan Tenaga Eksogen, serta tuntaskan misi identifikasi bentang alam.
         </p>
 
-        {/* Primary CTA */}
+        {/* Primary CTA & Female Broadcaster Intro */}
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -80,8 +91,37 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, onOpenTeacher
             <Play className="h-4 w-4 fill-slate-950" />
             Mulai Eksplorasi
           </button>
-          <span className="text-xs text-slate-400">Tekan Enter atau Spasi</span>
+
+          <button
+            type="button"
+            onClick={
+              narratorStatus === 'speaking' || narratorStatus === 'loading'
+                ? onStopNarration
+                : onPlayIntroNarration
+            }
+            className="inline-flex items-center gap-2 rounded-lg border border-sky-400/40 bg-sky-500/15 px-4 py-2.5 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/25"
+          >
+            {narratorStatus === 'loading' ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-300" />
+                Menyiapkan Suara Penyiar...
+              </>
+            ) : narratorStatus === 'speaking' ? (
+              <>
+                <Square className="h-3.5 w-3.5 fill-sky-300 text-sky-300" />
+                Hentikan Penyiar
+              </>
+            ) : (
+              <>
+                <Mic className="h-3.5 w-3.5 text-sky-300" />
+                Suara Penyiar (Pengantar)
+              </>
+            )}
+          </button>
         </div>
+        {narratorError && (
+          <p className="mt-2.5 text-xs text-rose-300">{narratorError}</p>
+        )}
 
         {/* Direct Mode Entry Strip */}
         <div className="mt-5 grid grid-cols-1 gap-2 border-t border-slate-800 pt-4 sm:grid-cols-3">

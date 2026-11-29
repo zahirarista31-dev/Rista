@@ -5,18 +5,25 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { DIORAMA_PHENOMENA } from '../data/geologyData';
 import {
   AppScreen,
+  ExplorerView,
   GameMode,
   ProjectedPin,
   SimulationState,
 } from '../types/geology';
+import { createExampleModels } from './exampleModels';
 import { createFieldSpecimens } from './fieldSpecimens';
 import { createGeologyDiorama } from './geologyDiorama';
+import { createPhenomenonModels, EarthLayerFocus } from './phenomenonModels';
 import { createProceduralTextures } from './proceduralTextures';
 import { createSimulationLabs } from './simulationLabs';
 
 interface GeoCanvasProps {
   screen: AppScreen;
   mode: GameMode;
+  explorerView: ExplorerView;
+  processProgress: number;
+  focusedEarthLayer: EarthLayerFocus;
+  onSelectEarthLayer: (layer: EarthLayerFocus) => void;
   selectedPhenomenonId: string | null;
   onSelectPhenomenon: (id: string) => void;
   simState: SimulationState;
@@ -29,10 +36,52 @@ const _vec3 = new THREE.Vector3();
 const _shakeVec3 = new THREE.Vector3();
 const _targetCamPos = new THREE.Vector3();
 const _targetOrbit = new THREE.Vector3();
+const _earthLayerVecs: Record<'kerak' | 'mantel' | 'inti-luar' | 'inti-dalam', THREE.Vector3> = {
+  kerak: new THREE.Vector3(),
+  mantel: new THREE.Vector3(),
+  'inti-luar': new THREE.Vector3(),
+  'inti-dalam': new THREE.Vector3(),
+};
+
+const EARTH_LAYER_TAGS: Array<{
+  id: Exclude<EarthLayerFocus, 'all'>;
+  label: string;
+  sub: string;
+  badgeClass: string;
+}> = [
+  {
+    id: 'kerak',
+    label: '1 · Kerak Bumi',
+    sub: '5–70 km · Padat',
+    badgeClass: 'border-sky-400/70 text-sky-200',
+  },
+  {
+    id: 'mantel',
+    label: '2 · Mantel & Konveksi',
+    sub: '2.900 km · Plastis',
+    badgeClass: 'border-rose-400/70 text-rose-200',
+  },
+  {
+    id: 'inti-luar',
+    label: '3 · Inti Luar',
+    sub: '5.150 km · Cair',
+    badgeClass: 'border-orange-400/70 text-orange-200',
+  },
+  {
+    id: 'inti-dalam',
+    label: '4 · Inti Dalam',
+    sub: '6.371 km · ~5.500°C',
+    badgeClass: 'border-yellow-300/80 text-yellow-200',
+  },
+];
 
 export const GeoCanvas: React.FC<GeoCanvasProps> = ({
   screen,
   mode,
+  explorerView,
+  processProgress,
+  focusedEarthLayer,
+  onSelectEarthLayer,
   selectedPhenomenonId,
   onSelectPhenomenon,
   simState,
@@ -43,10 +92,16 @@ export const GeoCanvas: React.FC<GeoCanvasProps> = ({
   const [contextLost, setContextLost] = useState(false);
   const [hoveredPinId, setHoveredPinId] = useState<string | null>(null);
   const [projectedPins, setProjectedPins] = useState<ProjectedPin[]>([]);
+  const [earthLayerPins, setEarthLayerPins] = useState<
+    Array<{ id: Exclude<EarthLayerFocus, 'all'>; x: number; y: number; visible: boolean }>
+  >([]);
 
   // Mutable refs so React updates never tear down the WebGL lifecycle
   const screenRef = useRef(screen);
   const modeRef = useRef(mode);
+  const explorerViewRef = useRef(explorerView);
+  const processProgressRef = useRef(processProgress);
+  const focusedEarthLayerRef = useRef(focusedEarthLayer);
   const selectedIdRef = useRef(selectedPhenomenonId);
   const hoveredIdRef = useRef<string | null>(null);
   const simStateRef = useRef(simState);
@@ -56,12 +111,15 @@ export const GeoCanvas: React.FC<GeoCanvasProps> = ({
 
   screenRef.current = screen;
   modeRef.current = mode;
+  explorerViewRef.current = explorerView;
+  processProgressRef.current = processProgress;
+  focusedEarthLayerRef.current = focusedEarthLayer;
   selectedIdRef.current = selectedPhenomenonId;
   simStateRef.current = simState;
   activeSpecimenRef.current = activeSpecimenId;
   onSelectPhenomenonRef.current = onSelectPhenomenon;
 
-  // Trigger camera fly-to when mode, phenomenon, or reset changes
+  // Trigger camera fly-to when mode, phenomenon, explorerView, or reset changes
   useEffect(() => {
     if (screen === 'title') {
       _targetCamPos.set(11.5, 6.2, 13.5);
@@ -71,6 +129,26 @@ export const GeoCanvas: React.FC<GeoCanvasProps> = ({
     }
 
     if (mode === 'explorer') {
+      if (explorerView === 'example') {
+        _targetCamPos.set(0.6, 4.2, 10.6);
+        _targetOrbit.set(0, 0.1, 0);
+        cameraFlyingRef.current = true;
+        return;
+      }
+      if (explorerView === 'process' || selectedPhenomenonId === 'lapisan-bumi') {
+        _targetCamPos.set(
+          selectedPhenomenonId === 'lapisan-bumi' ? 5.2 : 0.4,
+          selectedPhenomenonId === 'lapisan-bumi' ? 3.1 : 3.8,
+          selectedPhenomenonId === 'lapisan-bumi' ? 8.4 : 11.2,
+        );
+        _targetOrbit.set(
+          selectedPhenomenonId === 'lapisan-bumi' ? -0.15 : 0,
+          selectedPhenomenonId === 'lapisan-bumi' ? -0.35 : 0.2,
+          0,
+        );
+        cameraFlyingRef.current = true;
+        return;
+      }
       if (selectedPhenomenonId) {
         const p = DIORAMA_PHENOMENA.find((item) => item.id === selectedPhenomenonId);
         if (p) {
@@ -92,7 +170,7 @@ export const GeoCanvas: React.FC<GeoCanvasProps> = ({
       _targetOrbit.set(0, 0.1, 0);
       cameraFlyingRef.current = true;
     }
-  }, [screen, mode, selectedPhenomenonId, cameraResetTick]);
+  }, [screen, mode, explorerView, selectedPhenomenonId, cameraResetTick]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -196,10 +274,14 @@ export const GeoCanvas: React.FC<GeoCanvasProps> = ({
     // 5. Build 3D Sub-Worlds
     const textures = createProceduralTextures(renderer.capabilities.getMaxAnisotropy());
     const diorama = createGeologyDiorama(textures, isSoftwareGl);
+    const phenomenonModels = createPhenomenonModels(textures, isSoftwareGl);
+    const exampleModels = createExampleModels(textures, isSoftwareGl);
     const simLabs = createSimulationLabs(textures);
     const fieldSpecimens = createFieldSpecimens(textures);
 
     scene.add(diorama.group);
+    scene.add(phenomenonModels.group);
+    scene.add(exampleModels.group);
     scene.add(simLabs.group);
     scene.add(fieldSpecimens.group);
 
@@ -225,7 +307,14 @@ export const GeoCanvas: React.FC<GeoCanvasProps> = ({
     };
 
     const handlePointerUp = (ev: PointerEvent) => {
-      if (screenRef.current !== 'playing' || modeRef.current !== 'explorer') return;
+      if (
+        screenRef.current !== 'playing' ||
+        modeRef.current !== 'explorer' ||
+        explorerViewRef.current !== 'diorama' ||
+        selectedIdRef.current === 'lapisan-bumi'
+      ) {
+        return;
+      }
       const dist = Math.hypot(ev.clientX - pointerDownPos.x, ev.clientY - pointerDownPos.y);
       if (dist > 6) return; // Dragged orbit, not a click
 
@@ -241,7 +330,12 @@ export const GeoCanvas: React.FC<GeoCanvasProps> = ({
     };
 
     const handlePointerMove = (ev: PointerEvent) => {
-      if (screenRef.current !== 'playing' || modeRef.current !== 'explorer') {
+      if (
+        screenRef.current !== 'playing' ||
+        modeRef.current !== 'explorer' ||
+        explorerViewRef.current !== 'diorama' ||
+        selectedIdRef.current === 'lapisan-bumi'
+      ) {
         if (hoveredIdRef.current !== null) {
           hoveredIdRef.current = null;
           setHoveredPinId(null);
@@ -321,12 +415,24 @@ export const GeoCanvas: React.FC<GeoCanvasProps> = ({
 
       const curScreen = screenRef.current;
       const curMode = modeRef.current;
+      const curExplorerView = explorerViewRef.current;
+      const isEarthLayers = selectedIdRef.current === 'lapisan-bumi';
 
-      const showDiorama = curScreen === 'title' || curMode === 'explorer';
+      const showDiorama =
+        curScreen === 'title' ||
+        (curMode === 'explorer' && curExplorerView === 'diorama' && !isEarthLayers);
+      const showExample =
+        curScreen === 'playing' && curMode === 'explorer' && curExplorerView === 'example';
+      const showProcess =
+        curScreen === 'playing' &&
+        curMode === 'explorer' &&
+        (curExplorerView === 'process' || (curExplorerView === 'diorama' && isEarthLayers));
       const showSim = curScreen === 'playing' && curMode === 'simulation';
       const showMission = curScreen === 'playing' && curMode === 'mission';
 
       diorama.group.visible = showDiorama;
+      phenomenonModels.group.visible = showProcess;
+      exampleModels.group.visible = showExample;
       simLabs.group.visible = showSim;
       fieldSpecimens.group.visible = showMission;
 
@@ -334,6 +440,17 @@ export const GeoCanvas: React.FC<GeoCanvasProps> = ({
 
       if (showDiorama) {
         diorama.update(elapsed, dt, selectedIdRef.current, hoveredIdRef.current);
+      }
+      if (showProcess) {
+        phenomenonModels.update(
+          selectedIdRef.current ?? 'lapisan-bumi',
+          processProgressRef.current,
+          elapsed,
+          focusedEarthLayerRef.current,
+        );
+      }
+      if (showExample) {
+        exampleModels.update(selectedIdRef.current ?? 'lapisan-bumi', elapsed);
       }
       if (showSim) {
         simLabs.update(simStateRef.current, elapsed, dt, _shakeVec3);
@@ -380,7 +497,7 @@ export const GeoCanvas: React.FC<GeoCanvasProps> = ({
         camera.position.sub(_shakeVec3);
       }
 
-      // Project 7 pin screen positions for crisp DOM callout tags (throttled ~15fps)
+      // Project 7 pin screen positions OR 4 Earth layer callouts (throttled ~15fps)
       if (
         container &&
         curScreen === 'playing' &&
@@ -390,20 +507,37 @@ export const GeoCanvas: React.FC<GeoCanvasProps> = ({
         lastProjectionTime = elapsed;
         const w = container.clientWidth;
         const h = container.clientHeight;
-        const nextPins: ProjectedPin[] = DIORAMA_PHENOMENA.map((p) => {
-          diorama.getPinWorldPosition(p.id, _vec3);
-          const dist = camera.position.distanceTo(_vec3);
-          _vec3.project(camera);
-          const visible = _vec3.z >= -1 && _vec3.z <= 1;
-          return {
-            id: p.id,
-            x: ((_vec3.x + 1) / 2) * w,
-            y: ((-_vec3.y + 1) / 2) * h,
-            visible,
-            distance: dist,
-          };
-        });
-        setProjectedPins(nextPins);
+        if (curExplorerView === 'diorama' && !isEarthLayers) {
+          const nextPins: ProjectedPin[] = DIORAMA_PHENOMENA.map((p) => {
+            diorama.getPinWorldPosition(p.id, _vec3);
+            const dist = camera.position.distanceTo(_vec3);
+            _vec3.project(camera);
+            const visible = _vec3.z >= -1 && _vec3.z <= 1;
+            return {
+              id: p.id,
+              x: ((_vec3.x + 1) / 2) * w,
+              y: ((-_vec3.y + 1) / 2) * h,
+              visible,
+              distance: dist,
+            };
+          });
+          setProjectedPins(nextPins);
+        } else if (showProcess && isEarthLayers) {
+          phenomenonModels.getEarthLayerPositions(_earthLayerVecs);
+          const nextLayerPins = (['kerak', 'mantel', 'inti-luar', 'inti-dalam'] as const).map(
+            (lid) => {
+              _vec3.copy(_earthLayerVecs[lid]).project(camera);
+              const visible = _vec3.z >= -1 && _vec3.z <= 1;
+              return {
+                id: lid,
+                x: ((_vec3.x + 1) / 2) * w,
+                y: ((-_vec3.y + 1) / 2) * h,
+                visible,
+              };
+            },
+          );
+          setEarthLayerPins(nextLayerPins);
+        }
       }
 
       if (isSoftwareGl) {
@@ -451,8 +585,52 @@ export const GeoCanvas: React.FC<GeoCanvasProps> = ({
       {/* Dedicated empty mount node so React HUD updates never tear down WebGL */}
       <div ref={mountRef} className="absolute inset-0" />
 
+      {/* Crisp DOM Layer Callout Chips when 3D Lapisan Bumi is visible */}
+      {screen === 'playing' &&
+        mode === 'explorer' &&
+        selectedPhenomenonId === 'lapisan-bumi' &&
+        explorerView !== 'example' &&
+        !contextLost && (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden z-[5]">
+            {earthLayerPins.map((pin) => {
+              if (!pin.visible) return null;
+              const tag = EARTH_LAYER_TAGS.find((t) => t.id === pin.id);
+              if (!tag) return null;
+              const isSelected = focusedEarthLayer === tag.id;
+              return (
+                <button
+                  key={tag.id}
+                  type="button"
+                  onClick={() => onSelectEarthLayer(isSelected ? 'all' : tag.id)}
+                  style={{
+                    transform: `translate3d(${pin.x}px, ${pin.y}px, 0) translate(-50%, -100%)`,
+                  }}
+                  className={`pointer-events-auto absolute top-0 left-0 rounded-md px-2.5 py-1 text-left border shadow-lg transition-colors whitespace-nowrap ${
+                    isSelected
+                      ? 'bg-amber-400 text-slate-950 border-white font-semibold'
+                      : `bg-[#0c1624]/92 hover:bg-slate-800 ${tag.badgeClass}`
+                  }`}
+                >
+                  <div className="text-[11px] font-semibold leading-tight">{tag.label}</div>
+                  <div
+                    className={`text-[10px] leading-tight ${
+                      isSelected ? 'text-slate-900' : 'text-slate-400'
+                    }`}
+                  >
+                    {tag.sub}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
       {/* Crisp DOM Pin Callout Chips in Explorer Mode */}
-      {screen === 'playing' && mode === 'explorer' && !contextLost && (
+      {screen === 'playing' &&
+        mode === 'explorer' &&
+        explorerView === 'diorama' &&
+        selectedPhenomenonId !== 'lapisan-bumi' &&
+        !contextLost && (
         <div className="pointer-events-none absolute inset-0 overflow-hidden z-[5]">
           {projectedPins.map((pin) => {
             if (!pin.visible) return null;

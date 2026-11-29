@@ -2,24 +2,32 @@ import React, { useState } from 'react';
 import {
   Activity,
   ArrowLeftRight,
+  Box,
   ChevronDown,
   ChevronUp,
   CheckCircle2,
   Flame,
+  Globe2,
   HelpCircle,
   Layers,
+  Loader2,
+  Mic,
   Mountain,
+  Pause,
+  Play,
+  Square,
   Waves,
   Wind,
   XCircle,
 } from 'lucide-react';
 import {
-  DIORAMA_PHENOMENA,
   ENDOGEN_VS_EKSOGEN_COMPARISON,
+  EXPLORER_TOPICS,
   FIELD_SPECIMENS,
   QUIZ_QUESTIONS,
 } from '../data/geologyData';
 import {
+  ExplorerView,
   GameMode,
   MissionStage,
   PelapukanErosiSubMode,
@@ -29,7 +37,35 @@ import {
   TektonismeSubMode,
   VulkanismeSubMode,
 } from '../types/geology';
+import { EarthLayerFocus } from '../three/phenomenonModels';
+import { DiagramTab, Phenomenon3DDiagram } from './Phenomenon3DDiagram';
 import { SeismogramChart } from './SeismogramChart';
+
+const EARTH_LAYER_INFO: Record<
+  Exclude<EarthLayerFocus, 'all'>,
+  { label: string; stats: string; desc: string }
+> = {
+  kerak: {
+    label: '1. Kerak Bumi (Litosfer)',
+    stats: 'Tebal 5–70 km · Wujud Padat',
+    desc: 'Lapisan terluar tempat kita tinggal (benua & dasar samudra) yang terpecah menjadi lempeng tektonik.',
+  },
+  mantel: {
+    label: '2. Mantel & Astenosfer',
+    stats: 'Kedalaman 70–2.900 km · Semi-Plastis (1.000–3.700°C)',
+    desc: 'Batuan silikat panas yang mengalami arus konveksi (lihat titik kuning bergerak!) pendorong lempeng kerak.',
+  },
+  'inti-luar': {
+    label: '3. Inti Luar (Outer Core)',
+    stats: 'Kedalaman 2.900–5.150 km · Besi-Nikel Cair (~4.500°C)',
+    desc: 'Logam cair yang berputar (efek dinamo) menghasilkan medan magnet pelindung Bumi dari radiasi surya.',
+  },
+  'inti-dalam': {
+    label: '4. Inti Dalam (Inner Core)',
+    stats: 'Kedalaman 5.150–6.371 km · Besi-Nikel Padat (~5.500°C)',
+    desc: 'Pusat Bumi terpanas yang tetap padat karena tekanan gravitasi jutaan atmosfer dari lapisan di atasnya.',
+  },
+};
 
 interface BottomDockProps {
   mode: GameMode;
@@ -39,6 +75,14 @@ interface BottomDockProps {
   selectedPhenomenonId: string | null;
   exploredIds: string[];
   onSelectPhenomenon: (id: string) => void;
+  explorerView: ExplorerView;
+  onChangeExplorerView: (view: ExplorerView) => void;
+  processProgress: number;
+  onChangeProcessProgress: (val: number) => void;
+  autoPlayProcess: boolean;
+  onToggleAutoPlayProcess: () => void;
+  focusedEarthLayer: EarthLayerFocus;
+  onSelectEarthLayer: (layer: EarthLayerFocus) => void;
   // Simulation props
   simState: SimulationState;
   onUpdateSim: (patch: Partial<SimulationState>) => void;
@@ -56,6 +100,11 @@ interface BottomDockProps {
   onAnswerQuiz: (questionId: string, optionIdx: number) => void;
   onNextQuiz: () => void;
   onOpenSummary: () => void;
+  // Narrator props
+  narratorStatus: 'idle' | 'loading' | 'speaking' | 'error';
+  narratorError: string | null;
+  onNarrateCurrent: (contextType: 'phenomenon' | 'simulation' | 'specimen' | 'quiz') => void;
+  onStopNarration: () => void;
 }
 
 export const BottomDock: React.FC<BottomDockProps> = ({
@@ -65,6 +114,14 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   selectedPhenomenonId,
   exploredIds,
   onSelectPhenomenon,
+  explorerView,
+  onChangeExplorerView,
+  processProgress,
+  onChangeProcessProgress,
+  autoPlayProcess,
+  onToggleAutoPlayProcess,
+  focusedEarthLayer,
+  onSelectEarthLayer,
   simState,
   onUpdateSim,
   onTriggerEruption,
@@ -80,11 +137,17 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   onAnswerQuiz,
   onNextQuiz,
   onOpenSummary,
+  narratorStatus,
+  narratorError,
+  onNarrateCurrent,
+  onStopNarration,
 }) => {
   const [showCompare, setShowCompare] = useState(false);
+  const [enlargedDiagram, setEnlargedDiagram] = useState(false);
+  const [detailTab, setDetailTab] = useState<DiagramTab>('process');
 
   const activePhenomenon =
-    DIORAMA_PHENOMENA.find((p) => p.id === selectedPhenomenonId) ?? DIORAMA_PHENOMENA[0];
+    EXPLORER_TOPICS.find((p) => p.id === selectedPhenomenonId) ?? EXPLORER_TOPICS[0];
 
   const activeSpecimen = FIELD_SPECIMENS[specimenIdx] ?? FIELD_SPECIMENS[0];
   const specimenChosen = specimenAnswers[activeSpecimen.id];
@@ -125,13 +188,14 @@ export const BottomDock: React.FC<BottomDockProps> = ({
              =============================================================== */}
           {mode === 'explorer' && (
             <div className="space-y-3">
-              {/* 7 Phenomenon Quick Selector + Compare Button */}
+              {/* 0 (Lapisan Bumi) + 1..7 Phenomenon Quick Selector + View Switcher */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1">
-                  {DIORAMA_PHENOMENA.map((p) => {
+                  {EXPLORER_TOPICS.map((p) => {
                     const isActive = activePhenomenon.id === p.id && !showCompare;
                     const isVisited = exploredIds.includes(p.id);
                     const isEndogen = p.force === 'endogen';
+                    const isStruktur = p.force === 'struktur';
                     return (
                       <button
                         key={p.id}
@@ -140,11 +204,13 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                           setShowCompare(false);
                           onSelectPhenomenon(p.id);
                         }}
-                        className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                        className={`rounded-md px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
                           isActive
-                            ? isEndogen
-                              ? 'bg-amber-500 text-slate-950 font-semibold'
-                              : 'bg-sky-500 text-slate-950 font-semibold'
+                            ? isStruktur
+                              ? 'bg-emerald-400 text-slate-950 font-semibold'
+                              : isEndogen
+                                ? 'bg-amber-500 text-slate-950 font-semibold'
+                                : 'bg-sky-500 text-slate-950 font-semibold'
                             : isVisited
                               ? 'border border-slate-700 bg-slate-800/90 text-slate-200 hover:bg-slate-700'
                               : 'border border-slate-800 bg-slate-900/80 text-slate-400 hover:text-white'
@@ -157,56 +223,348 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                   })}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowCompare((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
-                    showCompare
-                      ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                      : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
-                  }`}
-                >
-                  <ArrowLeftRight className="h-3.5 w-3.5" />
-                  Bandingkan Endogen vs Eksogen
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {/* View Mode Switcher: Archipelago / 3D Process / 3D Indonesian Example */}
+                  <div className="inline-flex rounded-md border border-slate-700 bg-slate-900 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCompare(false);
+                        onChangeExplorerView('diorama');
+                      }}
+                      className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+                        explorerView === 'diorama'
+                          ? 'bg-slate-700 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      <Globe2 className="h-3 w-3 text-sky-400" />
+                      {activePhenomenon.id === 'lapisan-bumi' ? 'Bumi 3D' : 'Kepulauan'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCompare(false);
+                        setDetailTab('process');
+                        onChangeExplorerView('process');
+                      }}
+                      className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+                        explorerView === 'process'
+                          ? 'bg-amber-500 text-slate-950 font-semibold'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      <Box className="h-3 w-3" />
+                      Proses 3D
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCompare(false);
+                        setDetailTab('example');
+                        onChangeExplorerView('example');
+                      }}
+                      className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+                        explorerView === 'example'
+                          ? 'bg-emerald-500 text-slate-950 font-semibold'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      <Mountain className="h-3 w-3" />
+                      Contoh 3D
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowCompare((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                      showCompare
+                        ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                        : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                    }`}
+                  >
+                    <ArrowLeftRight className="h-3 w-3" />
+                    Endogen vs Eksogen
+                  </button>
+                </div>
               </div>
 
               {/* Detail View or Comparison Table */}
               {!showCompare ? (
-                <div className="grid gap-3 border-t border-slate-800 pt-3 md:grid-cols-12">
-                  <div className="md:col-span-7 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span
-                        className={`font-semibold ${
-                          activePhenomenon.force === 'endogen' ? 'text-amber-400' : 'text-sky-400'
-                        }`}
-                      >
-                        {activePhenomenon.force === 'endogen' ? 'Tenaga Endogen' : 'Tenaga Eksogen'}
-                      </span>
-                      <span aria-hidden="true" className="text-slate-600">
-                        ·
-                      </span>
-                      <span className="text-slate-400">{activePhenomenon.layerLocation}</span>
+                <div className="space-y-2.5 border-t border-slate-800 pt-2.5">
+                  <div className="grid gap-3 md:grid-cols-12 items-start">
+                    {/* Left 8 cols: Topic header, 3 sub-tabs (Mekanisme / Dampak / Contoh RI) */}
+                    <div className="md:col-span-8 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                            <span
+                              className={`font-semibold ${
+                                activePhenomenon.force === 'struktur'
+                                  ? 'text-emerald-400'
+                                  : activePhenomenon.force === 'endogen'
+                                    ? 'text-amber-400'
+                                    : 'text-sky-400'
+                              }`}
+                            >
+                              {activePhenomenon.force === 'struktur'
+                                ? 'Struktur Dalam Bumi'
+                                : activePhenomenon.force === 'endogen'
+                                  ? 'Tenaga Endogen'
+                                  : 'Tenaga Eksogen'}
+                            </span>
+                            <span aria-hidden="true" className="text-slate-600">
+                              ·
+                            </span>
+                            <span className="text-slate-400">{activePhenomenon.layerLocation}</span>
+                          </div>
+                          <h3 className="text-sm font-bold text-white leading-snug mt-0.5">
+                            {activePhenomenon.title}
+                          </h3>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {/* Detail Content Tabs */}
+                          <div className="inline-flex rounded-md border border-slate-700 bg-slate-900 p-0.5 text-[11px]">
+                            {(
+                              [
+                                { id: 'process', label: 'Mekanisme' },
+                                { id: 'impact', label: 'Dampak (+/-)' },
+                                { id: 'example', label: 'Contoh RI' },
+                              ] as Array<{ id: DiagramTab; label: string }>
+                            ).map((t) => (
+                              <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => setDetailTab(t.id)}
+                                className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                                  detailTab === t.id
+                                    ? 'bg-slate-700 text-white'
+                                    : 'text-slate-400 hover:text-slate-200'
+                                }`}
+                              >
+                                {t.label}
+                              </button>
+                            ))}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              narratorStatus === 'speaking' || narratorStatus === 'loading'
+                                ? onStopNarration()
+                                : onNarrateCurrent('phenomenon')
+                            }
+                            className="inline-flex items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/15 px-2 py-1 text-[11px] font-semibold text-sky-200 transition-colors hover:bg-sky-500/25"
+                          >
+                            {narratorStatus === 'loading' ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : narratorStatus === 'speaking' ? (
+                              <Square className="h-3 w-3 fill-sky-300" />
+                            ) : (
+                              <Mic className="h-3 w-3 text-sky-300" />
+                            )}
+                            {narratorStatus === 'speaking' ? 'Hentikan' : 'Penyiar'}
+                          </button>
+                        </div>
+                      </div>
+
+                      {detailTab === 'process' && (
+                        <div className="grid gap-2.5 sm:grid-cols-12">
+                          <p className="sm:col-span-7 text-xs leading-relaxed text-slate-300">
+                            {activePhenomenon.mechanism}
+                          </p>
+                          <div className="sm:col-span-5 rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
+                            <div className="text-[11px] font-semibold text-slate-200">
+                              Peran Geologis Utama
+                            </div>
+                            <p className="mt-1 text-[11px] text-slate-300 leading-snug">
+                              {activePhenomenon.roleSummary}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {detailTab === 'impact' && (
+                        <div className="space-y-1.5">
+                          <p className="text-[11px] text-slate-300">{activePhenomenon.impacts.summary}</p>
+                          <div className="grid gap-2 sm:grid-cols-2 text-[11px]">
+                            <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/30 p-2">
+                              <div className="font-semibold text-emerald-300">Dampak Positif (+)</div>
+                              <ul className="mt-1 space-y-0.5 text-slate-200">
+                                {activePhenomenon.impacts.positive.map((item) => (
+                                  <li key={item}>· {item}</li>
+                                ))}
+                              </ul>
+                            </div>
+                            <div className="rounded-lg border border-rose-500/30 bg-rose-950/30 p-2">
+                              <div className="font-semibold text-rose-300">Dampak Negatif (-)</div>
+                              <ul className="mt-1 space-y-0.5 text-slate-200">
+                                {activePhenomenon.impacts.negative.map((item) => (
+                                  <li key={item}>· {item}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {detailTab === 'example' && (
+                        <div className="grid gap-2.5 sm:grid-cols-12">
+                          <div className="sm:col-span-6 rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
+                            <div className="text-[11px] font-semibold text-amber-300">
+                              Contoh Nyata di Indonesia
+                            </div>
+                            <ul className="mt-1 space-y-1 text-[11px] text-slate-200">
+                              {activePhenomenon.indonesiaExamples.map((ex) => (
+                                <li key={ex}>· {ex}</li>
+                              ))}
+                            </ul>
+                          </div>
+                          <div className="sm:col-span-6 rounded-lg border border-emerald-500/25 bg-emerald-950/20 p-2.5">
+                            <div className="text-[11px] font-semibold text-emerald-300">
+                              {activePhenomenon.example3DTitle}
+                            </div>
+                            <p className="mt-1 text-[11px] text-slate-300 leading-snug">
+                              {activePhenomenon.example3DDescription}
+                            </p>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <h3 className="text-base font-bold text-white">{activePhenomenon.title}</h3>
-                    <p className="text-xs leading-relaxed text-slate-300">
-                      {activePhenomenon.mechanism}
-                    </p>
+
+                    {/* Right 4 cols: Interactive Visual Diagram Card (Process / Impact / 3D Example) + Live 3D Stage Trigger */}
+                    <div className="md:col-span-4 space-y-1.5">
+                      <Phenomenon3DDiagram
+                        phenomenonId={activePhenomenon.id}
+                        title={activePhenomenon.title}
+                        visualTab={detailTab}
+                        onChangeVisualTab={setDetailTab}
+                        impacts={activePhenomenon.impacts}
+                        example3DTitle={activePhenomenon.example3DTitle}
+                        example3DDescription={activePhenomenon.example3DDescription}
+                        onEnlarge={() => setEnlargedDiagram(true)}
+                      />
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDetailTab('process');
+                            onChangeExplorerView(
+                              explorerView === 'process' ? 'diorama' : 'process',
+                            );
+                          }}
+                          className={`inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                            explorerView === 'process'
+                              ? 'border-sky-400 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25'
+                              : 'border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                          }`}
+                        >
+                          <Box className="h-3 w-3" />
+                          {explorerView === 'process' ? 'Mode Kepulauan' : 'Animasi Proses 3D'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDetailTab('example');
+                            onChangeExplorerView(
+                              explorerView === 'example' ? 'diorama' : 'example',
+                            );
+                          }}
+                          className={`inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                            explorerView === 'example'
+                              ? 'border-sky-400 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25'
+                              : 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                          }`}
+                        >
+                          <Mountain className="h-3 w-3" />
+                          {explorerView === 'example' ? 'Tutup Contoh 3D' : 'Buka Contoh 3D'}
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="md:col-span-5 rounded-lg border border-slate-800 bg-slate-900/75 p-3">
-                    <div className="text-xs font-semibold text-slate-200">
-                      Peran &amp; Contoh di Indonesia
+                  {/* Process Formation Scrubber when Process 3D or Lapisan Bumi 3D is active */}
+                  {(explorerView === 'process' ||
+                    (explorerView === 'diorama' && activePhenomenon.id === 'lapisan-bumi')) && (
+                    <div className="space-y-1.5 rounded-lg border border-amber-500/30 bg-slate-900/85 px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={onToggleAutoPlayProcess}
+                          className="inline-flex items-center gap-1 rounded bg-amber-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950 hover:bg-amber-400"
+                        >
+                          {autoPlayProcess ? (
+                            <>
+                              <Pause className="h-3 w-3" />
+                              Jeda
+                            </>
+                          ) : (
+                            <>
+                              <Play className="h-3 w-3" />
+                              Putar
+                            </>
+                          )}
+                        </button>
+                        <span className="text-xs font-medium text-slate-300">
+                          {activePhenomenon.id === 'lapisan-bumi'
+                            ? 'Animasi Belah & Pisahkan Lapisan 3D'
+                            : 'Tahap Pembentukan 3D'}
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={Math.round(processProgress * 100)}
+                          onChange={(e) => onChangeProcessProgress(Number(e.target.value) / 100)}
+                          className="geo-slider flex-1 min-w-[140px]"
+                        />
+                        <span className="font-mono text-xs text-amber-300 tabular-nums w-10 text-right">
+                          {Math.round(processProgress * 100)}%
+                        </span>
+                      </div>
+
+                      {activePhenomenon.id === 'lapisan-bumi' && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-1.5">
+                          <div className="flex flex-wrap items-center gap-1">
+                            {(
+                              [
+                                { id: 'all', label: 'Semua Lapisan' },
+                                { id: 'kerak', label: '1. Kerak' },
+                                { id: 'mantel', label: '2. Mantel' },
+                                { id: 'inti-luar', label: '3. Inti Luar' },
+                                { id: 'inti-dalam', label: '4. Inti Dalam' },
+                              ] as Array<{ id: EarthLayerFocus; label: string }>
+                            ).map((layerBtn) => (
+                              <button
+                                key={layerBtn.id}
+                                type="button"
+                                onClick={() => onSelectEarthLayer(layerBtn.id)}
+                                className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                  focusedEarthLayer === layerBtn.id
+                                    ? 'bg-emerald-400 text-slate-950 font-semibold'
+                                    : 'border border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white'
+                                }`}
+                              >
+                                {layerBtn.label}
+                              </button>
+                            ))}
+                          </div>
+                          {focusedEarthLayer !== 'all' ? (
+                            <span className="text-[11px] text-amber-200">
+                              <strong>{EARTH_LAYER_INFO[focusedEarthLayer].stats}:</strong>{' '}
+                              {EARTH_LAYER_INFO[focusedEarthLayer].desc}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">
+                              Klik label pada bola bumi 3D atau tombol lapisan di kiri untuk sorot detail tiap lapisan.
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <p className="mt-1 text-xs text-slate-300">{activePhenomenon.roleSummary}</p>
-                    <ul className="mt-2 space-y-1 text-xs text-amber-200">
-                      {activePhenomenon.indonesiaExamples.map((ex) => (
-                        <li key={ex} className="truncate">
-                          · {ex}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  )}
                 </div>
               ) : (
                 <div className="max-h-48 overflow-y-auto custom-scroll border-t border-slate-800 pt-2">
@@ -275,6 +633,24 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                     </button>
                   );
                 })}
+                <button
+                  type="button"
+                  onClick={() =>
+                    narratorStatus === 'speaking' || narratorStatus === 'loading'
+                      ? onStopNarration()
+                      : onNarrateCurrent('simulation')
+                  }
+                  className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-sky-400/40 bg-sky-500/15 px-2.5 py-1.5 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/25 whitespace-nowrap"
+                >
+                  {narratorStatus === 'loading' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : narratorStatus === 'speaking' ? (
+                    <Square className="h-3 w-3 fill-sky-300" />
+                  ) : (
+                    <Mic className="h-3.5 w-3.5 text-sky-300" />
+                  )}
+                  {narratorStatus === 'speaking' ? 'Hentikan' : 'Narasi Penyiar'}
+                </button>
               </div>
 
               {/* Dynamic Lab Controls */}
@@ -700,11 +1076,31 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                   </button>
                 </div>
 
-                <span className="font-mono text-xs text-slate-400 tabular-nums">
-                  {missionStage === 'field'
-                    ? `Spesimen ${specimenIdx + 1} dari 6 · Putar 360° untuk inspeksi`
-                    : `Butir ${quizIdx + 1} dari 8`}
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      narratorStatus === 'speaking' || narratorStatus === 'loading'
+                        ? onStopNarration()
+                        : onNarrateCurrent(missionStage === 'field' ? 'specimen' : 'quiz')
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-md border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-200 transition-colors hover:bg-sky-500/25"
+                  >
+                    {narratorStatus === 'loading' ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : narratorStatus === 'speaking' ? (
+                      <Square className="h-3 w-3 fill-sky-300" />
+                    ) : (
+                      <Mic className="h-3 w-3 text-sky-300" />
+                    )}
+                    {narratorStatus === 'speaking' ? 'Hentikan' : 'Bacakan Penyiar'}
+                  </button>
+                  <span className="font-mono text-xs text-slate-400 tabular-nums">
+                    {missionStage === 'field'
+                      ? `Spesimen ${specimenIdx + 1} dari 6 · Putar 360° untuk inspeksi`
+                      : `Butir ${quizIdx + 1} dari 8`}
+                  </span>
+                </div>
               </div>
 
               {/* Stage A: 6 3D Field Specimens */}
@@ -857,7 +1253,28 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               )}
             </div>
           )}
+
+          {narratorError && (
+            <div className="mt-2 rounded border border-rose-500/40 bg-rose-950/50 px-3 py-1.5 text-xs text-rose-200">
+              {narratorError}
+            </div>
+          )}
         </div>
+      )}
+
+      {/* Enlarged 3D Cutaway Diagram Modal */}
+      {enlargedDiagram && mode === 'explorer' && (
+        <Phenomenon3DDiagram
+          enlarged
+          phenomenonId={activePhenomenon.id}
+          title={activePhenomenon.title}
+          visualTab={detailTab}
+          onChangeVisualTab={setDetailTab}
+          impacts={activePhenomenon.impacts}
+          example3DTitle={activePhenomenon.example3DTitle}
+          example3DDescription={activePhenomenon.example3DDescription}
+          onCloseEnlarge={() => setEnlargedDiagram(false)}
+        />
       )}
     </div>
   );

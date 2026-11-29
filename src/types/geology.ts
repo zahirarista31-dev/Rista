@@ -2,7 +2,15 @@ export type AppScreen = 'title' | 'playing';
 
 export type GameMode = 'explorer' | 'simulation' | 'mission';
 
-export type ForceCategory = 'endogen' | 'eksogen';
+export type ExplorerView = 'diorama' | 'process' | 'example';
+
+export type ForceCategory = 'endogen' | 'eksogen' | 'struktur';
+
+export interface PhenomenonImpacts {
+  summary: string;
+  positive: string[];
+  negative: string[];
+}
 
 export interface PhenomenonPoint {
   id: string;
@@ -14,6 +22,9 @@ export interface PhenomenonPoint {
   roleSummary: string;
   mechanism: string;
   indonesiaExamples: string[];
+  impacts: PhenomenonImpacts;
+  example3DTitle: string;
+  example3DDescription: string;
   pinPosition: [number, number, number];
   cameraPosition: [number, number, number];
   cameraTarget: [number, number, number];
